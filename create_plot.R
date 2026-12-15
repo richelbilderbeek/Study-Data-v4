@@ -26,6 +26,16 @@ get_data_for_two_tests_second_done_well <- function(max_decrease = 1.99) {
 }
 testthat::expect_silent(get_data_for_two_tests_second_done_well())
 
+#' These are the learners that did both tests
+#' and did not fluke the second test
+get_data_for_two_tests_both_not_fluked <- function(min_grade = 2.0) {
+  get_data_for_two_tests() |>
+    dplyr::filter(pre_score > min_grade) |>
+    dplyr::filter(post_score > min_grade)
+}
+testthat::expect_silent(get_data_for_two_tests_both_not_fluked())
+
+
 # Prescores are the same
 get_test_data_with_same_prescore <- function() {
   t <- get_data()
@@ -126,6 +136,8 @@ ggsave("pre_scores_all.svg")
 compare_pre_scores(get_data_for_two_tests(), "Learners that did both tests had the same pre-score")
 ggsave("pre_scores_took_two_tests.svg", width = 5)
 
+compare_pre_scores(get_data_for_two_tests_both_not_fluked(min_grade = 2.0), "Learners that did not fluke both tests had the same pre-score")
+ggsave("pre_scores_took_two_tests_without_fluking.svg", width = 5)
 
 
 are_score_changes_the_same_between_users <- function(t) {
@@ -297,6 +309,8 @@ compare_post_scores(get_data(), "All learners a different post-score")
 ggsave("post_scores_all.svg")
 compare_post_scores(get_data_for_two_tests(), "Learners that did both tests had different post-scores")
 ggsave("post_scores_took_two_tests.svg", width = 5)
+compare_post_scores(get_data_for_two_tests_both_not_fluked(min_grade = 2.0), "Learners that did both tests and fluked neither had different post-scores")
+ggsave("post_scores_took_two_tests_without_fluking.svg", width = 5)
 
 
 
@@ -388,3 +402,58 @@ res_filtered  <- get_effect_sizes(get_data_for_two_tests_second_done_well(max_de
 # - Effect Size (Pre SD):  0.97 SDs
 # - Effect Size (Pooled):  0.96 SDs
 # =======================================================
+
+
+########################################################################
+# Do not compare pre and post
+# Only use the post score and use the pre-score to normalize
+#' @returns the increase post-score of AI compared to non-AI
+normalize_on_pre_score <- function(t) {
+
+  t <- t |> dplyr::select(lect_AI, post_score, pre_score)
+  mean_pre_score_ai <- mean((t |> dplyr::filter(lect_AI == 1))$pre_score)
+  mean_pre_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$pre_score)
+
+  # ai_advantage:
+  # - 1.0 if prescores are equal
+  # - bigger than 1.0 if AI learners had higher pres-scores
+  ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
+
+  which_ai <- which(t$lect_AI == 1)
+  which_no_ai <- which(t$lect_AI == 0)
+  t$post_score_corrected <- t$post_score
+  t$post_score_corrected[which_ai] <- t$post_score_corrected[which_ai] / ai_advantage
+
+  mean_post_score_corrected_ai <- mean(t$post_score_corrected[which_ai])
+  mean_post_score_corrected_no_ai <- mean(t$post_score_corrected[which_no_ai])
+
+  increase_no_to_ai <- (mean_post_score_corrected_ai - mean_post_score_corrected_no_ai) / mean_post_score_corrected_no_ai
+  increase_no_to_ai
+}
+
+#' AI leads to 5.3% better post scores for learners that did both tests
+#' and did not fluke the second by 2 points
+normalize_on_pre_score(get_data_for_two_tests_second_done_well())
+normalize_on_pre_score(get_data())
+normalize_on_pre_score(get_data_for_two_tests())
+
+normalize_on_pre_score(get_data_for_two_tests_both_not_fluked(min_grade = 1.0))
+normalize_on_pre_score(get_data_for_two_tests_both_not_fluked(min_grade = 1.5))
+normalize_on_pre_score(t = get_data_for_two_tests_both_not_fluked(min_grade = 2.0)) # Effect is gone
+normalize_on_pre_score(get_data_for_two_tests_both_not_fluked(min_grade = 3.0))
+normalize_on_pre_score(get_data_for_two_tests_both_not_fluked(min_grade = 4.0))
+
+
+# Show corrected plots
+t <- get_data_for_two_tests_both_not_fluked(min_grade = 2.0)
+mean_pre_score_ai <- mean((t |> dplyr::filter(lect_AI == 1))$pre_score)
+mean_pre_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$pre_score)
+
+mean_post_score_ai_before <- mean((t |> dplyr::filter(lect_AI == 1))$post_score)
+mean_post_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$post_score)
+
+ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
+t$post_score[t$lect_AI == 1] <- t$post_score[t$lect_AI == 1] / ai_advantage
+compare_post_scores(t, "Learners that did both tests and fluked neither had same corrected post-scores")
+ggsave("post_scores_corrected_took_two_tests_without_fluking.svg", width = 5)
+
