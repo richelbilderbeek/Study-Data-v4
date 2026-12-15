@@ -9,6 +9,8 @@ get_data <- function() {
 }
 testthat::expect_silent(get_data())
 
+
+
 #' These are the learners that did both tests
 get_data_for_two_tests <- function() {
   get_data() |> filter(pre_score > 0) |> filter(post_score > 0)
@@ -16,7 +18,7 @@ get_data_for_two_tests <- function() {
 testthat::expect_silent(get_data_for_two_tests())
 
 #' These are the learners that did both tests
-#' and did not fluke the second test
+#' and did not flunk the second test
 get_data_for_two_tests_second_done_well <- function(max_decrease = 1.99) {
   t <- get_data_for_two_tests()
   t$score_change <- t$post_score - t$pre_score
@@ -27,13 +29,13 @@ get_data_for_two_tests_second_done_well <- function(max_decrease = 1.99) {
 testthat::expect_silent(get_data_for_two_tests_second_done_well())
 
 #' These are the learners that did both tests
-#' and did not fluke the second test
-get_data_for_two_tests_both_not_fluked <- function(min_grade = 2.0) {
+#' and did not flunk the second test
+get_data_for_two_tests_both_not_flunkd <- function(min_grade = 2.0) {
   get_data_for_two_tests() |>
     dplyr::filter(pre_score > min_grade) |>
     dplyr::filter(post_score > min_grade)
 }
-testthat::expect_silent(get_data_for_two_tests_both_not_fluked())
+testthat::expect_silent(get_data_for_two_tests_both_not_flunkd())
 
 
 # Prescores are the same
@@ -115,6 +117,7 @@ testthat::expect_true(
   )
 )
 
+
 compare_pre_scores <- function(t, title) {
   verdict <- are_prescores_the_same_between_users(t)
   t$lect_AI <- as.factor(t$lect_AI)
@@ -131,12 +134,16 @@ compare_pre_scores <- function(t, title) {
       )
     )
 }
+
+
+mean_prescore <- mean(get_data()$pre_score)
+
 compare_pre_scores(get_data(), "All learners had the same pre-score")
 ggsave("pre_scores_all.svg")
 compare_pre_scores(get_data_for_two_tests(), "Learners that did both tests had the same pre-score")
 ggsave("pre_scores_took_two_tests.svg", width = 5)
 
-compare_pre_scores(get_data_for_two_tests_both_not_fluked(min_grade = 2.0), "Learners that did not fluke both tests had the same pre-score")
+compare_pre_scores(get_data_for_two_tests_both_not_flunkd(min_grade = 2.0), "Learners that did not flunk both tests had the same pre-score")
 ggsave("pre_scores_took_two_tests_without_fluking.svg", width = 5)
 
 
@@ -196,7 +203,7 @@ ggsave("skill_change_all.svg", width = 6)
 compare_score_change(get_data_for_two_tests(), title = "For all learners that took two tests, AI tutorial increases scores 50%")
 ggsave("skill_change_took_two_tests.svg", width = 7)
 
-compare_score_change(get_data_for_two_tests_second_done_well(max_decrease = 1.99), title = "For all learners that took two tests and did not fluke the second test by 2 points,\nAI tutorial increases scores 30%")
+compare_score_change(get_data_for_two_tests_second_done_well(max_decrease = 1.99), title = "For all learners that took two tests and did not flunk the second test by 2 points,\nAI tutorial increases scores 30%")
 # (1.515 - 1.148) / 1.148
 ggsave("skill_change_took_two_tests_second_done_well.svg", width = 7)
 
@@ -309,7 +316,7 @@ compare_post_scores(get_data(), "All learners a different post-score")
 ggsave("post_scores_all.svg")
 compare_post_scores(get_data_for_two_tests(), "Learners that did both tests had different post-scores")
 ggsave("post_scores_took_two_tests.svg", width = 5)
-compare_post_scores(get_data_for_two_tests_both_not_fluked(min_grade = 2.0), "Learners that did both tests and fluked neither had different post-scores")
+compare_post_scores(get_data_for_two_tests_both_not_flunkd(min_grade = 2.0), "Learners that did both tests and flunkd neither had different post-scores")
 ggsave("post_scores_took_two_tests_without_fluking.svg", width = 5)
 
 
@@ -385,7 +392,7 @@ get_effect_sizes <- function(t) {
 # For learners that took both tests:
 res_two_tests <- get_effect_sizes(get_data_for_two_tests())
 
-# For learners that took both tests and did not fluke the second test:
+# For learners that took both tests and did not flunk the second test:
 res_filtered  <- get_effect_sizes(get_data_for_two_tests_second_done_well(max_decrease = 1.99))
 
 
@@ -432,20 +439,20 @@ normalize_on_pre_score <- function(t) {
 }
 
 #' AI leads to 5.3% better post scores for learners that did both tests
-#' and did not fluke the second by 2 points
+#' and did not flunk the second by 2 points
 normalize_on_pre_score(get_data_for_two_tests_second_done_well())
 normalize_on_pre_score(get_data())
 normalize_on_pre_score(get_data_for_two_tests())
 
-normalize_on_pre_score(get_data_for_two_tests_both_not_fluked(min_grade = 1.0))
-normalize_on_pre_score(get_data_for_two_tests_both_not_fluked(min_grade = 1.5))
-normalize_on_pre_score(t = get_data_for_two_tests_both_not_fluked(min_grade = 2.0)) # Effect is gone
-normalize_on_pre_score(get_data_for_two_tests_both_not_fluked(min_grade = 3.0))
-normalize_on_pre_score(get_data_for_two_tests_both_not_fluked(min_grade = 4.0))
+normalize_on_pre_score(get_data_for_two_tests_both_not_flunkd(min_grade = 1.0))
+normalize_on_pre_score(get_data_for_two_tests_both_not_flunkd(min_grade = 1.5))
+normalize_on_pre_score(t = get_data_for_two_tests_both_not_flunkd(min_grade = 2.0)) # Effect is gone
+normalize_on_pre_score(get_data_for_two_tests_both_not_flunkd(min_grade = 3.0))
+normalize_on_pre_score(get_data_for_two_tests_both_not_flunkd(min_grade = 4.0))
 
 
 # Show corrected plots
-t <- get_data_for_two_tests_both_not_fluked(min_grade = 2.0)
+t <- get_data_for_two_tests_both_not_flunkd(min_grade = 2.0)
 mean_pre_score_ai <- mean((t |> dplyr::filter(lect_AI == 1))$pre_score)
 mean_pre_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$pre_score)
 
@@ -454,6 +461,6 @@ mean_post_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$post_score)
 
 ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
 t$post_score[t$lect_AI == 1] <- t$post_score[t$lect_AI == 1] / ai_advantage
-compare_post_scores(t, "Learners that did both tests and fluked neither had same corrected post-scores")
+compare_post_scores(t, "Learners that did both tests and flunkd neither had same corrected post-scores")
 ggsave("post_scores_corrected_took_two_tests_without_fluking.svg", width = 5)
 
