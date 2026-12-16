@@ -30,12 +30,12 @@ testthat::expect_silent(get_data_for_two_tests_second_done_well())
 
 #' These are the learners that did both tests
 #' and did not flunk the second test
-get_data_for_two_tests_both_not_flunkd <- function(min_grade = 2.0) {
+get_data_for_two_tests_both_not_flunked <- function(min_grade = 2.0) {
   get_data_for_two_tests() |>
     dplyr::filter(pre_score > min_grade) |>
     dplyr::filter(post_score > min_grade)
 }
-testthat::expect_silent(get_data_for_two_tests_both_not_flunkd())
+testthat::expect_silent(get_data_for_two_tests_both_not_flunked())
 
 
 # Prescores are the same
@@ -73,9 +73,11 @@ are_prescores_the_same_between_users <- function(t) {
   if (results$p.value <= 0.05) {
     verdict <- "pre-scores are different distributions, according to a t-test"
     # Double-check my reasoning, these distributions are different
+    set.seed(42)
     testthat::expect_true(t.test(x = rnorm(n = nrow(t)/2), y = rnorm(n = nrow(t)/2, mean = 1.0))$p.value < 0.05)
 
   } else {
+    set.seed(42)
     verdict <- "pre-scores are same distributions, according to a t-test"
     # Double-check my reasoning, these distributions are the same
     testthat::expect_true(t.test(x = rnorm(n = nrow(t)/2), y = rnorm(n = nrow(t)/2))$p.value > 0.05)
@@ -143,8 +145,8 @@ ggsave("pre_scores_all.svg")
 compare_pre_scores(get_data_for_two_tests(), "Learners that did both tests had the same pre-score")
 ggsave("pre_scores_took_two_tests.svg", width = 5)
 
-compare_pre_scores(get_data_for_two_tests_both_not_flunkd(min_grade = 2.0), "Learners that did not flunk both tests had the same pre-score")
-ggsave("pre_scores_took_two_tests_without_fluking.svg", width = 5)
+compare_pre_scores(get_data_for_two_tests_both_not_flunked(min_grade = 2.0), "Learners that did not flunk both tests had the same pre-score")
+ggsave("pre_scores_took_two_tests_without_flunking.svg", width = 5)
 
 
 are_score_changes_the_same_between_users <- function(t) {
@@ -250,12 +252,12 @@ are_postscores_the_same_between_users <- function(t) {
   mean_yes <- mean(t |> filter(lect_AI == 1) |> select(post_score) |> pull())
   mean_no <- mean(t |> filter(lect_AI == 0) |> select(post_score) |> pull())
   if (results$p.value <= 0.05) {
-    verdict <- "pre-scores are different distributions, according to a t-test"
+    verdict <- "post-scores are different distributions, according to a t-test"
     # Double-check my reasoning, these distributions are different
     testthat::expect_true(t.test(x = rnorm(n = nrow(t)/2), y = rnorm(n = nrow(t)/2, mean = 1.0))$p.value < 0.05)
 
   } else {
-    verdict <- "pre-scores are same distributions, according to a t-test"
+    verdict <- "post-scores are same distributions, according to a t-test"
     # Double-check my reasoning, these distributions are the same
     testthat::expect_true(t.test(x = rnorm(n = nrow(t)/2), y = rnorm(n = nrow(t)/2))$p.value > 0.05)
   }
@@ -299,25 +301,36 @@ testthat::expect_true(
 compare_post_scores <- function(t, title) {
   verdict <- are_postscores_the_same_between_users(t)
   t$lect_AI <- as.factor(t$lect_AI)
+  effect_size <- effectsize::cohens_d(post_score ~ lect_AI, data = t)$Cohens_d
+  effect_size <- abs(as.numeric(effect_size))
+  p_value <- round(verdict$p_value, digits = 3)
+  if (p_value == 0.0) p_value <- "less than 0.0005"
+
+  new <- mean((t |> dplyr::filter(lect_AI == 1))$post_score)
+  old <- mean((t |> dplyr::filter(lect_AI == 0))$post_score)
+  change <- (new - old) / old
+
+
   ggplot(t, aes(x = lect_AI, y = post_score)) +
     geom_violin() +
     labs(
       title = title,
       caption = paste0(
         verdict,
-        "\np-value: ", round(verdict$p_value, digits = 3),
+        "\np-value: ", p_value,
         "\npost-score no: ", round(verdict$mean_no_users, digits = 3), " ",
-        "post-score yes: ", round(verdict$mean_yes_users, digits = 3)
-
+        "post-score yes: ", round(verdict$mean_yes_users, digits = 3), " ",
+        "\nIncrease: ", round(change * 100, digits = 2), " %",
+        "\neffect size (Cohen's D ): ", round(effect_size, digits = 2), " SDs"
       )
     )
 }
-compare_post_scores(get_data(), "All learners a different post-score")
+compare_post_scores(t = get_data(), "All learners a different post-score")
 ggsave("post_scores_all.svg")
 compare_post_scores(get_data_for_two_tests(), "Learners that did both tests had different post-scores")
 ggsave("post_scores_took_two_tests.svg", width = 5)
-compare_post_scores(get_data_for_two_tests_both_not_flunkd(min_grade = 2.0), "Learners that did both tests and flunkd neither had different post-scores")
-ggsave("post_scores_took_two_tests_without_fluking.svg", width = 5)
+compare_post_scores(get_data_for_two_tests_both_not_flunked(min_grade = 2.0), "Learners that did both tests and flunked neither had different post-scores")
+ggsave("post_scores_took_two_tests_without_flunking.svg", width = 5)
 
 
 
@@ -444,15 +457,15 @@ normalize_on_pre_score(get_data_for_two_tests_second_done_well())
 normalize_on_pre_score(get_data())
 normalize_on_pre_score(get_data_for_two_tests())
 
-normalize_on_pre_score(get_data_for_two_tests_both_not_flunkd(min_grade = 1.0))
-normalize_on_pre_score(get_data_for_two_tests_both_not_flunkd(min_grade = 1.5))
-normalize_on_pre_score(t = get_data_for_two_tests_both_not_flunkd(min_grade = 2.0)) # Effect is gone
-normalize_on_pre_score(get_data_for_two_tests_both_not_flunkd(min_grade = 3.0))
-normalize_on_pre_score(get_data_for_two_tests_both_not_flunkd(min_grade = 4.0))
+normalize_on_pre_score(get_data_for_two_tests_both_not_flunked(min_grade = 1.0))
+normalize_on_pre_score(get_data_for_two_tests_both_not_flunked(min_grade = 1.5))
+normalize_on_pre_score(t = get_data_for_two_tests_both_not_flunked(min_grade = 2.0)) # Effect is gone
+normalize_on_pre_score(get_data_for_two_tests_both_not_flunked(min_grade = 3.0))
+normalize_on_pre_score(get_data_for_two_tests_both_not_flunked(min_grade = 4.0))
 
 
 # Show corrected plots
-t <- get_data_for_two_tests_both_not_flunkd(min_grade = 2.0)
+t <- get_data()
 mean_pre_score_ai <- mean((t |> dplyr::filter(lect_AI == 1))$pre_score)
 mean_pre_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$pre_score)
 
@@ -461,6 +474,33 @@ mean_post_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$post_score)
 
 ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
 t$post_score[t$lect_AI == 1] <- t$post_score[t$lect_AI == 1] / ai_advantage
-compare_post_scores(t, "Learners that did both tests and flunkd neither had same corrected post-scores")
-ggsave("post_scores_corrected_took_two_tests_without_fluking.svg", width = 5)
+# abs(effectsize::cohens_d(post_score ~ lect_AI, data = t))
+compare_post_scores(t, "All learners")
+ggsave("post_scores_corrected.svg", width = 5)
+
+# Show corrected plots, min both tests
+t <- get_data_for_two_tests()
+mean_pre_score_ai <- mean((t |> dplyr::filter(lect_AI == 1))$pre_score)
+mean_pre_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$pre_score)
+
+mean_post_score_ai_before <- mean((t |> dplyr::filter(lect_AI == 1))$post_score)
+mean_post_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$post_score)
+
+ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
+t$post_score[t$lect_AI == 1] <- t$post_score[t$lect_AI == 1] / ai_advantage
+compare_post_scores(t, "Learners that did both tests")
+ggsave("post_scores_corrected_took_two_tests.svg", width = 5)
+
+# Show corrected plots, min 2 on both tests
+t <- get_data_for_two_tests_both_not_flunked(min_grade = 2.0)
+mean_pre_score_ai <- mean((t |> dplyr::filter(lect_AI == 1))$pre_score)
+mean_pre_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$pre_score)
+
+mean_post_score_ai_before <- mean((t |> dplyr::filter(lect_AI == 1))$post_score)
+mean_post_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$post_score)
+
+ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
+t$post_score[t$lect_AI == 1] <- t$post_score[t$lect_AI == 1] / ai_advantage
+compare_post_scores(t, "Learners that did both tests and flunked neither had same corrected post-scores")
+ggsave("post_scores_corrected_took_two_tests_without_flunking.svg", width = 5)
 
