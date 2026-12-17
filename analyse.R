@@ -9,7 +9,20 @@ get_data <- function() {
 }
 testthat::expect_silent(get_data())
 
+# It does not show in which group a learner is
+names(get_data())
 
+if ("we care" == "about differences") {
+  t <- get_data()
+  t$diff <- t$post_score - t$pre_score
+  t$lect_AI <- as.factor(t$lect_AI)
+  names(t)
+
+  ggplot2::ggplot(
+    t,
+    ggplot2::aes(x = lect_AI, y = diff)
+  ) + ggplot2::geom_boxplot()
+}
 
 #' These are the learners that did both tests
 get_data_for_two_tests <- function() {
