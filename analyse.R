@@ -3,7 +3,7 @@ if (1 == 2) {
 }
 library(haven)
 library(tidyverse)
-setwd("~/GitHubs/Study-Data-v4/")
+# Run this script from the project root
 get_data <- function() {
   read_dta("Harvard_AI_Tutor_Study_Data.dta")
 }
@@ -154,12 +154,12 @@ compare_pre_scores <- function(t, title) {
 mean_prescore <- mean(get_data()$pre_score)
 
 compare_pre_scores(get_data(), "All learners had the same pre-score")
-ggsave("pre_scores_all.svg")
+ggsave("docs/pre_scores_all.svg")
 compare_pre_scores(get_data_for_two_tests(), "Learners that did both tests had the same pre-score")
-ggsave("pre_scores_took_two_tests.svg", width = 5)
+ggsave("docs/pre_scores_took_two_tests.svg", width = 5)
 
 compare_pre_scores(get_data_for_two_tests_both_not_flunked(min_grade = 2.0), "Learners that did not flunk both tests had the same pre-score")
-ggsave("pre_scores_took_two_tests_without_flunking.svg", width = 5)
+ggsave("docs/pre_scores_took_two_tests_without_flunking.svg", width = 5)
 
 
 are_score_changes_the_same_between_users <- function(t) {
@@ -212,15 +212,15 @@ compare_score_change <- function(t, title) {
 
 # For all data, skill change is more in AI
 compare_score_change(get_data(), title = "For all learners, AI tutorial increases scores 50%")
-ggsave("skill_change_all.svg", width = 6)
+ggsave("docs/skill_change_all.svg", width = 6)
 
 # For all data, skill change is more in AI
 compare_score_change(get_data_for_two_tests(), title = "For all learners that took two tests, AI tutorial increases scores 50%")
-ggsave("skill_change_took_two_tests.svg", width = 7)
+ggsave("docs/skill_change_took_two_tests.svg", width = 7)
 
 compare_score_change(get_data_for_two_tests_second_done_well(max_decrease = 1.99), title = "For all learners that took two tests and did not flunk the second test by 2 points,\nAI tutorial increases scores 30%")
 # (1.515 - 1.148) / 1.148
-ggsave("skill_change_took_two_tests_second_done_well.svg", width = 7)
+ggsave("docs/skill_change_took_two_tests_second_done_well.svg", width = 7)
 
 
 
@@ -339,11 +339,11 @@ compare_post_scores <- function(t, title) {
     )
 }
 compare_post_scores(t = get_data(), "All learners a different post-score")
-ggsave("post_scores_all.svg")
+ggsave("docs/post_scores_all.svg")
 compare_post_scores(get_data_for_two_tests(), "Learners that did both tests had different post-scores")
-ggsave("post_scores_took_two_tests.svg", width = 5)
+ggsave("docs/post_scores_took_two_tests.svg", width = 5)
 compare_post_scores(get_data_for_two_tests_both_not_flunked(min_grade = 2.0), "Learners that did both tests and flunked neither had different post-scores")
-ggsave("post_scores_took_two_tests_without_flunking.svg", width = 5)
+ggsave("docs/post_scores_took_two_tests_without_flunking.svg", width = 5)
 
 
 
@@ -489,7 +489,7 @@ ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
 t$post_score[t$lect_AI == 1] <- t$post_score[t$lect_AI == 1] / ai_advantage
 # abs(effectsize::cohens_d(post_score ~ lect_AI, data = t))
 compare_post_scores(t, "All learners")
-ggsave("post_scores_corrected.svg", width = 5)
+ggsave("docs/post_scores_corrected.svg", width = 5)
 
 # Show corrected plots, min both tests
 t <- get_data_for_two_tests()
@@ -502,7 +502,7 @@ mean_post_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$post_score)
 ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
 t$post_score[t$lect_AI == 1] <- t$post_score[t$lect_AI == 1] / ai_advantage
 compare_post_scores(t, "Learners that did both tests")
-ggsave("post_scores_corrected_took_two_tests.svg", width = 5)
+ggsave("docs/post_scores_corrected_took_two_tests.svg", width = 5)
 
 # Show corrected plots, min 2 on both tests
 t <- get_data_for_two_tests_both_not_flunked(min_grade = 2.0)
@@ -515,5 +515,5 @@ mean_post_score_no_ai <- mean((t |> dplyr::filter(lect_AI == 0))$post_score)
 ai_advantage <-  mean_pre_score_ai / mean_pre_score_no_ai
 t$post_score[t$lect_AI == 1] <- t$post_score[t$lect_AI == 1] / ai_advantage
 compare_post_scores(t, "Learners that did both tests and flunked neither had same corrected post-scores")
-ggsave("post_scores_corrected_took_two_tests_without_flunking.svg", width = 5)
+ggsave("docs/post_scores_corrected_took_two_tests_without_flunking.svg", width = 5)
 
